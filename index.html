@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EventiQ — Find & Book Events in Kenya</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{font-family:system-ui,-apple-system,sans-serif;background:#f3f4f6;display:flex;justify-content:center;min-height:100vh;}
+  #app{width:100%;max-width:430px;background:#f9fafb;position:relative;min-height:100vh;overflow-x:hidden;}
+  .screen{display:none;padding-bottom:72px;}
+  .screen.active{display:block;}
+  /* Buttons */
+  button{font-family:inherit;cursor:pointer;}
+  input,select,textarea{font-family:inherit;}
+  /* Scrollbar hide */
+  .no-scroll::-webkit-scrollbar{display:none;}
+  .no-scroll{scrollbar-width:none;}
+  /* Bottom Nav */
+  #bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid #f3f4f6;display:flex;z-index:50;box-shadow:0 -2px 12px rgba(0,0,0,0.07);}
+  .nav-btn{flex:1;padding:9px 0 7px;border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;color:#9ca3af;font-size:10px;font-weight:400;transition:color 0.2s;}
+  .nav-btn.active{color:#2563eb;font-weight:700;}
+  .nav-btn span.icon{font-size:20px;}
+  /* Cards */
+  .ev-card{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #f3f4f6;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,0.05);transition:all 0.15s;margin-bottom:12px;}
+  .ev-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,0.1);}
+  .ev-card-img{height:130px;display:flex;align-items:center;justify-content:center;font-size:44px;}
+  .ev-card-body{padding:10px 13px;}
+  .badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:500;display:inline-block;}
+  .badge-red{background:#fee2e2;color:#991b1b;}
+  .badge-gray{background:#f3f4f6;color:#6b7280;}
+  /* Pills */
+  .pill{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600;}
+  .pill-green{background:#d1fae5;color:#065f46;}
+  .pill-amber{background:#fef3c7;color:#78350f;}
+  .pill-gray{background:#f3f4f6;color:#6b7280;}
+  /* Inputs */
+  .input{width:100%;border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;font-size:13px;outline:none;background:#fff;font-family:inherit;}
+  .input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,0.1);}
+  .input-err{border-color:#fca5a5;background:#fef2f2;}
+  /* Btn */
+  .btn{width:100%;background:#2563eb;color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.2s;}
+  .btn:hover{background:#1d4ed8;}
+  .btn:disabled{background:#93c5fd;cursor:not-allowed;}
+  .btn-outline{background:#f3f4f6;color:#374151;border:none;border-radius:12px;padding:13px;font-size:13px;font-weight:600;cursor:pointer;}
+  .btn-green{background:#25d366;color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;}
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;justify-content:center;z-index:100;max-width:430px;left:50%;transform:translateX(-50%);display:none;}
+  .modal-bg.open{display:flex;}
+  .modal-box{background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;max-height:90vh;overflow-y:auto;}
+  /* Misc */
+  .sticky-top{position:sticky;top:0;z-index:10;background:#fff;}
+  .section-title{font-weight:700;font-size:14px;color:#111827;margin-bottom:12px;}
+  .text-gray{color:#6b7280;}
+  .text-sm{font-size:12px;}
+  .row{display:flex;align-items:center;}
+  .gap-8{gap:8px;}
+  .info-row{display:flex;gap:12px;padding:11px 0;border-bottom:1px solid #f3f4f6;}
+  .info-icon{font-size:18px;flex-shrink:0;}
+  .info-label{font-size:11px;color:#9ca3af;margin-bottom:1px;}
+  .info-val{font-size:13px;font-weight:600;color:#111827;}
+  .map-box{margin:12px 0;height:100px;background:linear-gradient(135deg,#dbeafe,#e0f2fe);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;border:1px solid #bfdbfe;gap:4px;}
+  .organizer-card{background:#f9fafb;border-radius:14px;padding:12px;display:flex;align-items:center;gap:12px;margin-bottom:14px;border:1px solid #f3f4f6;}
+  .avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;}
+  .review-card{background:#f9fafb;border-radius:12px;padding:12px;margin-bottom:8px;border:1px solid #f3f4f6;}
+  .cta-bar{position:sticky;bottom:0;background:#fff;border-top:1px solid #f3f4f6;padding:12px 16px;display:flex;align-items:center;gap:12px;z-index:10;}
+  /* Ticket */
+  .ticket-card{background:#fff;border:1px solid #f3f4f6;border-radius:14px;overflow:hidden;margin-bottom:11px;}
+  .ticket-top{padding:11px 13px;border-bottom:2px dashed #f3f4f6;}
+  .ticket-bottom{padding:11px 13px;display:flex;align-items:center;justify-content:space-between;}
+  /* Stars */
+  .star{cursor:pointer;transition:color 0.1s;}
+  /* Spin */
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spinner{width:16px;height:16px;border:2.5px solid #fff;border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;display:inline-block;}
+  /* Hero */
+  .hero{background:linear-gradient(135deg,#1d4ed8,#3b82f6);padding:24px 16px 28px;}
+  /* Trending strip */
+  .trending-strip{display:flex;gap:10px;overflow-x:auto;padding:0 16px 4px;}
+  .trending-strip::-webkit-scrollbar{display:none;}
+  .trend-card{min-width:155px;background:#fff;border:1px solid #f3f4f6;border-radius:14px;overflow:hidden;cursor:pointer;flex-shrink:0;}
+  .trend-img{height:80px;display:flex;align-items:center;justify-content:center;font-size:24px;}
+  /* Filters */
+  .filter-strip{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;}
+  .filter-strip::-webkit-scrollbar{display:none;}
+  .filter-btn{border:1px solid #e5e7eb;border-radius:20px;padding:5px 11px;font-size:11px;background:#fff;color:#6b7280;cursor:pointer;white-space:nowrap;flex-shrink:0;font-family:inherit;}
+  .filter-btn.on{border-color:#2563eb;background:#eff6ff;color:#2563eb;}
+  .cat-btn{border:none;border-radius:20px;padding:6px 13px;font-size:12px;font-weight:500;background:#f3f4f6;color:#374151;white-space:nowrap;cursor:pointer;flex-shrink:0;font-family:inherit;transition:all 0.2s;}
+  .cat-btn.on{background:#2563eb;color:#fff;}
+  /* Settings row */
+  .settings-row{display:flex;align-items:center;padding:13px 15px;border-bottom:1px solid #f9fafb;cursor:pointer;}
+  .settings-row:last-child{border-bottom:none;}
+  /* Step bar */
+  .step-bar{height:4px;border-radius:2px;background:#e5e7eb;flex:1;transition:background 0.3s;}
+  .step-bar.done{background:#2563eb;}
+  /* Tier select */
+  .tier-opt{display:flex;justify-content:space-between;align-items:center;border:2px solid #e5e7eb;border-radius:11px;padding:10px 13px;margin-bottom:7px;cursor:pointer;background:#fff;transition:all 0.15s;}
+  .tier-opt.selected{border-color:#2563eb;background:#eff6ff;}
+  /* Pay method */
+  .pay-opt{flex:1;border:2px solid #e5e7eb;border-radius:11px;padding:9px 5px;background:#fff;cursor:pointer;font-size:10px;color:#6b7280;font-weight:400;font-family:inherit;transition:all 0.15s;text-align:center;}
+  .pay-opt.selected{border-color:#2563eb;background:#eff6ff;color:#1d4ed8;font-weight:600;}
+  /* Profile tabs */
+  .ptab{flex:1;border:none;background:none;border-bottom:2px solid transparent;padding:7px 4px 9px;font-size:12px;font-weight:400;color:#6b7280;cursor:pointer;font-family:inherit;transition:all 0.15s;}
+  .ptab.on{border-bottom-color:#2563eb;color:#2563eb;font-weight:700;}
+  /* Price toggle */
+  .price-tog{flex:1;padding:10px;border:none;background:transparent;color:#6b7280;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;}
+  .price-tog.on{background:#2563eb;color:#fff;}
+  /* Success screen */
+  .success-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;text-align:center;min-height:600px;}
+  .success-icon{width:72px;height:72px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:14px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══ HOME ═══ -->
+  <div class="screen active" id="screen-home">
+    <div class="hero">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px;">
+        <div>
+          <div style="font-size:11px;color:#bfdbfe;margin-bottom:2px;">Hello 👋</div>
+          <div style="font-size:22px;font-weight:800;color:#fff;letter-spacing:-0.5px;">EventiQ</div>
+        </div>
+        <button onclick="goTo('profile');setNav(document.querySelectorAll('.nav-btn')[3]);" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.2);border:none;cursor:pointer;font-size:18px;color:#fff;">👤</button>
+      </div>
+      <div style="font-size:16px;font-weight:600;color:#fff;margin-bottom:3px;">Discover events near you</div>
+      <div style="font-size:12px;color:#bfdbfe;margin-bottom:14px;">Nairobi & beyond · Find, book, connect</div>
+      <div style="background:#fff;border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:8px;">
+        <span>🔍</span>
+        <input id="home-search" type="text" placeholder="Search events, venues..." style="flex:1;border:none;outline:none;font-size:13px;background:transparent;" oninput="renderHome();document.getElementById('home-clear').style.display=this.value?'block':'none';"/>
+        <button id="home-clear" onclick="document.getElementById('home-search').value='';renderHome();this.style.display='none';" style="border:none;background:none;cursor:pointer;color:#9ca3af;font-size:16px;display:none;">✕</button>
+      </div>
+    </div>
+    <div style="background:#fff;border-bottom:1px solid #f3f4f6;padding:10px 16px;">
+      <div class="filter-strip" id="home-cats"></div>
+    </div>
+    <div id="home-content" style="padding:14px 16px;"></div>
+  </div>
+
+  <!-- ═══ EXPLORE ═══ -->
+  <div class="screen" id="screen-explore">
+    <div class="sticky-top" style="border-bottom:1px solid #f3f4f6;padding:14px 16px;">
+      <div style="font-weight:700;font-size:17px;color:#111827;margin-bottom:10px;">Explore events</div>
+      <div style="background:#f9fafb;border-radius:10px;padding:9px 12px;display:flex;align-items:center;gap:8px;border:1px solid #e5e7eb;margin-bottom:10px;">
+        <span>🔍</span>
+        <input id="explore-search" type="text" placeholder="Search events, venues..." style="flex:1;border:none;outline:none;font-size:13px;background:transparent;" oninput="renderExplore();var ec=document.getElementById('explore-clear');if(ec)ec.style.display=this.value?'block':'none';"/>
+        <button id="explore-clear" onclick="document.getElementById('explore-search').value='';renderExplore();this.style.display='none';" style="border:none;background:none;cursor:pointer;color:#9ca3af;display:none;">✕</button>
+      </div>
+      <div class="filter-strip" id="explore-filters"></div>
+    </div>
+    <div id="explore-content" style="padding:12px 16px;"></div>
+  </div>
+
+  <!-- ═══ DETAIL ═══ -->
+  <div class="screen" id="screen-detail">
+    <div class="sticky-top" style="border-bottom:1px solid #f3f4f6;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;">
+      <button onclick="goBack()" style="background:#f3f4f6;border:none;border-radius:10px;width:36px;height:36px;cursor:pointer;font-size:18px;">←</button>
+      <div style="display:flex;gap:8px;">
+        <button id="save-btn" onclick="toggleSave()" style="background:#f3f4f6;border:none;border-radius:10px;width:36px;height:36px;cursor:pointer;font-size:18px;">🤍</button>
+        <button onclick="shareEvent()" style="background:#f3f4f6;border:none;border-radius:10px;width:36px;height:36px;cursor:pointer;font-size:18px;">📤</button>
+      </div>
+    </div>
+    <div id="detail-content"></div>
+    <div class="cta-bar" id="detail-cta"></div>
+  </div>
+
+  <!-- ═══ CREATE ═══ -->
+  <div class="screen" id="screen-create">
+    <div class="sticky-top" style="border-bottom:1px solid #f3f4f6;padding:14px 16px;">
+      <div style="font-weight:700;font-size:17px;color:#111827;margin-bottom:8px;">Create event</div>
+      <div style="display:flex;gap:6px;margin-bottom:4px;">
+        <div class="step-bar done" id="step1-bar"></div>
+        <div class="step-bar" id="step2-bar"></div>
+      </div>
+      <div id="step-label" style="font-size:11px;color:#6b7280;">Step 1 of 2 · Basic info</div>
+    </div>
+    <div id="create-content" style="padding:16px;"></div>
+  </div>
+
+  <!-- ═══ PROFILE ═══ -->
+  <div class="screen" id="screen-profile">
+    <div style="background:#fff;padding:18px 16px 0;border-bottom:1px solid #f3f4f6;">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
+        <div class="avatar" style="width:60px;height:60px;background:#dbeafe;font-size:20px;color:#1d4ed8;cursor:pointer;" onclick="editProfile()">DK</div>
+        <div>
+          <div style="font-weight:700;font-size:17px;color:#111827;">Virginia Wairimu</div>
+          <div style="font-size:13px;color:#6b7280;">Tech enthusiast & event organizer 🇰🇪</div>
+          <div style="font-size:11px;color:#9ca3af;margin-top:2px;">📍 Nairobi</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:20px;padding-bottom:12px;" id="profile-stats"></div>
+      <div style="display:flex;border-top:1px solid #f3f4f6;padding-top:10px;">
+        <button class="ptab on" onclick="switchProfileTab('tickets',this)">Tickets</button>
+        <button class="ptab" onclick="switchProfileTab('events',this)">My Events</button>
+        <button class="ptab" onclick="switchProfileTab('settings',this)">Settings</button>
+      </div>
+    </div>
+    <div id="profile-content" style="padding:14px 16px;"></div>
+  </div>
+
+  <!-- ═══ BOTTOM NAV ═══ -->
+  <div id="bottom-nav">
+    <button class="nav-btn active" onclick="goTo('home');setNav(this)"><span class="icon">🏠</span>Home</button>
+    <button class="nav-btn" onclick="goTo('explore');setNav(this)"><span class="icon">🔍</span>Explore</button>
+    <button class="nav-btn" onclick="goTo('create');setNav(this)"><span class="icon">➕</span>Create</button>
+    <button class="nav-btn" onclick="goTo('profile');setNav(this)"><span class="icon">👤</span>Profile</button>
+  </div>
+
+  <!-- ═══ PAYMENT MODAL ═══ -->
+  <div class="modal-bg" id="payment-modal" onclick="closeModal()">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+        <div style="font-weight:700;font-size:15px;color:#111827;">Get your ticket</div>
+        <button onclick="closeModal()" style="background:#f3f4f6;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:17px;">✕</button>
+      </div>
+      <div id="modal-content"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────
+let events = [
+  {id:"e1",emoji:"🖥️",bg:"#dbeafe",category:"Technology",title:"Nairobi Tech Summit 2026",date:"2026-04-12",time:"09:00",location:"KICC, Nairobi CBD",price:800,capacity:120,sold:110,description:"Kenya's premier technology conference. Keynote speakers, workshops, live demos, and a networking dinner. Don't miss it!",organizer:"Kenya Tech Community",organizerRating:4.9,organizerEvents:12,tags:["#tech","#innovation","#networking"],attendees:["AW","BO","CM","DK","GN"],reviews:[{user:"Amina W.",rating:5,comment:"Incredible! Best tech conference in East Africa.",avatar:"AW"},{user:"Brian O.",rating:5,comment:"Workshops were world-class.",avatar:"BO"}],featured:true,trending:true},
+  {id:"e2",emoji:"🎵",bg:"#fce7f3",category:"Music",title:"Afrobeats Night Out",date:"2026-04-18",time:"19:00",location:"The Alchemist, Westlands",price:1200,capacity:300,sold:246,description:"Nairobi's hottest Afrobeats party. Top DJs, live performances, vibrant crowd. Smart casual dress code. 18+.",organizer:"NBO Nights",organizerRating:4.7,organizerEvents:28,tags:["#afrobeats","#nightlife","#music"],attendees:["LM","PK","RN","SM","TW"],reviews:[{user:"Lila M.",rating:5,comment:"Best night out in Nairobi!",avatar:"LM"}],featured:true,trending:true},
+  {id:"e3",emoji:"💼",bg:"#d1fae5",category:"Business",title:"Women in Business Forum",date:"2026-04-25",time:"10:00",location:"Sarit Centre, Westlands",price:0,capacity:500,sold:312,description:"A powerful day of panels, workshops, and networking for women entrepreneurs across East Africa.",organizer:"WIB Kenya",organizerRating:4.8,organizerEvents:6,tags:["#women","#business","#empowerment"],attendees:["CK","FM","GN","HO","JM"],reviews:[],featured:true,trending:false},
+  {id:"e4",emoji:"🎓",bg:"#ede9fe",category:"Campus",title:"UoN Startup Pitch Night",date:"2026-04-14",time:"16:00",location:"UoN Main Campus, Nairobi",price:0,capacity:200,sold:44,description:"Watch 10 student startups compete for KSh 500,000 in seed funding at UoN's pitch night.",organizer:"UoN Entrepreneurship Club",organizerRating:4.6,organizerEvents:4,tags:["#startup","#campus","#pitch"],attendees:["AO","BM","CN","DW"],reviews:[],featured:false,trending:true},
+  {id:"e5",emoji:"🏃",bg:"#fef3c7",category:"Health",title:"Nairobi Dawn Run 10K",date:"2026-05-03",time:"06:00",location:"Karura Forest, Nairobi",price:500,capacity:400,sold:217,description:"A scenic 10K run through beautiful Karura Forest. All fitness levels welcome. Medal and breakfast included.",organizer:"NBO Runners",organizerRating:4.9,organizerEvents:15,tags:["#running","#fitness","#nature"],attendees:["EM","FK","GO","HN"],reviews:[],featured:false,trending:false},
+  {id:"e6",emoji:"🎨",bg:"#fef9c3",category:"Social",title:"Nairobi Art & Culture Festival",date:"2026-05-10",time:"10:00",location:"Nairobi National Museum, CBD",price:300,capacity:600,sold:410,description:"Celebrate Kenya's rich artistic heritage! Live art installations, traditional dance performances, local craft markets, and interactive workshops. A perfect family day out in the heart of Nairobi.",organizer:"Kenya Cultural Arts",organizerRating:4.8,organizerEvents:9,tags:["#art","#culture","#nairobi"],attendees:["AK","BN","CO","DM","EW"],reviews:[{user:"Carol O.",rating:5,comment:"Absolutely beautiful event. My kids loved it!",avatar:"CO"},{user:"Dan M.",rating:4,comment:"Great variety of art. Will definitely attend again.",avatar:"DM"}],featured:true,trending:true},
+  {id:"e7",emoji:"🍽️",bg:"#fce7f3",category:"Social",title:"Nairobi Food & Wine Festival",date:"2026-05-17",time:"12:00",location:"Two Rivers Mall, Runda",price:1500,capacity:800,sold:620,description:"East Africa's biggest food festival! 50+ restaurants, wine tastings, celebrity chef cook-offs, and live music. Taste your way through the best cuisines Nairobi has to offer.",organizer:"Nairobi Foodies",organizerRating:4.9,organizerEvents:5,tags:["#food","#wine","#festival"],attendees:["FN","GM","HK","IO","JW"],reviews:[{user:"Grace M.",rating:5,comment:"The chef cook-off was spectacular!",avatar:"GM"}],featured:true,trending:true},
+  {id:"e8",emoji:"⚽",bg:"#dcfce7",category:"Sports",title:"Nairobi FC vs Gor Mahia — Derby Night",date:"2026-05-24",time:"18:00",location:"Kasarani Stadium, Nairobi",price:400,capacity:5000,sold:4200,description:"The biggest football derby in East Africa is back! Nairobi FC takes on Gor Mahia in a sold-out showdown. Join 5,000 fans for an electric atmosphere, live commentary, and post-match fan zone.",organizer:"Kenya Football Federation",organizerRating:4.6,organizerEvents:22,tags:["#football","#derby","#gor"],attendees:["KO","LM","MN","NP","OQ"],review:[],featured:false,trending:true},
+  {id:"e9",emoji:"💻",bg:"#dbeafe",category:"Technology",title:"AI & Machine Learning Bootcamp",date:"2026-06-02",time:"08:00",location:"iHub, Ngong Road, Nairobi",price:2500,capacity:80,sold:67,description:"A 2-day intensive bootcamp on AI and machine learning for beginners and intermediate developers. Hands-on Python projects, real datasets, and mentorship from Google engineers.",organizer:"iHub Kenya",organizerRating:4.9,organizerEvents:18,tags:["#AI","#ML","#python"],attendees:["PK","QN","RM","SO","TP"],reviews:[{user:"Paul K.",rating:5,comment:"Changed my career trajectory completely!",avatar:"PK"}],featured:true,trending:true},
+  {id:"e10",emoji:"🎤",bg:"#fce7f3",category:"Music",title:"Sauti Sol Live in Nairobi",date:"2026-06-07",time:"19:30",location:"Uhuru Gardens, Nairobi",price:2000,capacity:3000,sold:2800,description:"Kenya's biggest band Sauti Sol returns for a massive outdoor concert at Uhuru Gardens. Expect hit after hit, surprise guests, and a night you'll never forget. VIP packages include meet & greet.",organizer:"Mdundo Events",organizerRating:4.8,organizerEvents:31,tags:["#sautisol","#concert","#kenya"],attendees:["UM","VN","WO","XP","YQ"],reviews:[{user:"Vicky N.",rating:5,comment:"Best concert of my life, hands down!",avatar:"VN"},{user:"Wayne O.",rating:5,comment:"Incredible energy from start to finish.",avatar:"WO"}],featured:true,trending:true},
+  {id:"e11",emoji:"📸",bg:"#e0f2fe",category:"Social",title:"Nairobi Photography Walk",date:"2026-06-14",time:"07:00",location:"Mathare River, Nairobi",price:0,capacity:100,sold:78,description:"Join 100 photographers for a guided morning walk through Mathare, capturing the real stories of Nairobi. All skill levels welcome. Bring your phone or DSLR. Free prints for best shots!",organizer:"Lens Kenya",organizerRating:4.7,organizerEvents:14,tags:["#photography","#nairobi","#streetphoto"],attendees:["ZA","AB","BC","CD","DE"],reviews:[],featured:false,trending:false},
+  {id:"e12",emoji:"🧘",bg:"#fef3c7",category:"Health",title:"Wellness & Mindfulness Retreat",date:"2026-06-21",time:"08:00",location:"Brackenhurst, Limuru",price:3500,capacity:60,sold:42,description:"A full-day wellness retreat in the serene Limuru hills. Yoga, guided meditation, sound healing, organic farm-to-table lunch, and workshops on stress management and mental health.",organizer:"Zen Africa",organizerRating:4.9,organizerEvents:8,tags:["#wellness","#yoga","#mindfulness"],attendees:["EF","FG","GH","HI","IJ"],reviews:[{user:"Esther F.",rating:5,comment:"Exactly what I needed. Left feeling completely restored.",avatar:"EF"}],featured:false,trending:false},
+  {id:"e13",emoji:"🎭",bg:"#ede9fe",category:"Social",title:"Nairobi Comedy Night — Season 5",date:"2026-06-28",time:"20:00",location:"Kenya National Theatre, CBD",price:1000,capacity:400,sold:350,description:"The funniest night in Nairobi is back for Season 5! Featuring 8 top Kenyan comedians including Churchill Show alumni. Strictly 18+. Bar service available throughout the show.",organizer:"Laugh Factory Kenya",organizerRating:4.8,organizerEvents:20,tags:["#comedy","#standup","#nairobi"],attendees:["JK","KL","LM","MN","NO"],reviews:[{user:"John K.",rating:5,comment:"My ribs hurt from laughing so much!",avatar:"JK"},{user:"Kathy L.",rating:4,comment:"Great lineup. Definitely coming back for Season 6.",avatar:"KL"}],featured:true,trending:true},
+  {id:"e14",emoji:"🏫",bg:"#ede9fe",category:"Campus",title:"Strathmore University Career Fair",date:"2026-07-05",time:"09:00",location:"Strathmore University, Madaraka",price:0,capacity:1000,sold:567,description:"Connect with 60+ top employers across tech, finance, consulting, and NGO sectors. CV clinics, interview prep sessions, and on-spot internship offers. Open to all Kenyan university students.",organizer:"Strathmore Career Centre",organizerRating:4.7,organizerEvents:7,tags:["#career","#jobs","#campus"],attendees:["OP","PQ","QR","RS","ST"],reviews:[],featured:false,trending:false},
+  {id:"e15",emoji:"🌍",bg:"#d1fae5",category:"Business",title:"East Africa Startup Summit",date:"2026-07-12",time:"08:00",location:"Radisson Blu, Upper Hill",price:5000,capacity:500,sold:389,description:"The region's premier startup conference. 3 stages, 80+ speakers, investor pitch competition with KSh 10M prize pool, and networking dinner. Founders, VCs, and enterprise partners all under one roof.",organizer:"Startup Africa Hub",organizerRating:4.9,organizerEvents:4,tags:["#startup","#VC","#eastafrica"],attendees:["TU","UV","VW","WX","XY"],reviews:[{user:"Tom U.",rating:5,comment:"Met my co-founder and our first investor here. Life-changing!",avatar:"TU"}],featured:true,trending:true},
+  {id:"e16",emoji:"🎵",bg:"#fce7f3",category:"Music",title:"Jazz in the Garden — Monthly",date:"2026-07-19",time:"16:00",location:"Nairobi Arboretum, Arboretum Drive",price:600,capacity:250,sold:180,description:"Nairobi's favourite monthly jazz session is back in the garden. Bring your picnic blanket, enjoy craft cocktails, and sway to the best jazz musicians in East Africa under the open sky.",organizer:"Nairobi Jazz Club",organizerRating:4.8,organizerEvents:36,tags:["#jazz","#garden","#picnic"],attendees:["YZ","ZA","AB","BC","CD"],reviews:[{user:"Yvonne Z.",rating:5,comment:"The perfect Sunday afternoon. Pure bliss.",avatar:"YZ"}],featured:false,trending:false},
+  {id:"e17",emoji:"🏊",bg:"#e0f2fe",category:"Sports",title:"Nairobi Triathlon Championship",date:"2026-07-26",time:"05:30",location:"YMCA Nairobi, State House Road",price:1500,capacity:300,sold:198,description:"Kenya's premier triathlon event — 1.5km swim, 40km cycle, 10km run. Open to amateurs and elites. Age group categories, chip timing, medals for all finishers, and post-race recovery brunch.",organizer:"Tri Kenya",organizerRating:4.8,organizerEvents:6,tags:["#triathlon","#swimming","#cycling"],attendees:["DE","EF","FG","GH","HI"],reviews:[],featured:false,trending:false},
+  {id:"e18",emoji:"📱",bg:"#dbeafe",category:"Technology",title:"Mobile Money & Fintech Summit",date:"2026-08-02",time:"09:00",location:"Safari Park Hotel, Thika Road",price:3000,capacity:400,sold:312,description:"Kenya leads the world in mobile money innovation. Join regulators, fintech founders, and M-Pesa engineers for a deep-dive into the future of financial services across Africa.",organizer:"Kenya Fintech Association",organizerRating:4.8,organizerEvents:5,tags:["#fintech","#mpesa","#mobile"],attendees:["IJ","JK","KL","LM","MN"],reviews:[{user:"Isaac J.",rating:5,comment:"Best fintech event on the continent. Period.",avatar:"IJ"},{user:"Joy K.",rating:4,comment:"Amazing speakers and networking.",avatar:"JK"}],featured:true,trending:false},
+  {id:"e19",emoji:"🌅",bg:"#fef3c7",category:"Social",title:"Maasai Mara Sunrise Safari Weekend",date:"2026-08-09",time:"05:00",location:"Maasai Mara, Narok County",price:12000,capacity:40,sold:28,description:"An exclusive 2-night safari experience in the Maasai Mara. Sunrise game drives, sundowner bush dinner, Maasai village visit, and luxury tented camp accommodation. Transfers from Nairobi included.",organizer:"Wild Kenya Safaris",organizerRating:5.0,organizerEvents:12,tags:["#safari","#mara","#wildlife"],attendees:["NO","OP","PQ","QR","RS"],reviews:[{user:"Nina O.",rating:5,comment:"Absolutely magical. Saw the Big Five on day one!",avatar:"NO"}],featured:true,trending:true},
+  {id:"e20",emoji:"🎓",bg:"#ede9fe",category:"Campus",title:"Kenya Universities Hackathon 2026",date:"2026-08-16",time:"08:00",location:"KU Innovation Hub, Kahawa",price:0,capacity:300,sold:245,description:"48-hour non-stop hackathon for university students across Kenya. Build solutions for agriculture, health, and education. Prizes worth KSh 2M, mentorship from top engineers, and guaranteed internship interviews.",organizer:"KU Tech Club",organizerRating:4.7,organizerEvents:3,tags:["#hackathon","#coding","#students"],attendees:["ST","TU","UV","VW","WX"],reviews:[],featured:false,trending:true},
+];
+
+const CATS = ["All","Technology","Music","Business","Campus","Health","Social","Sports"];
+const PROMOS = {EARLY20:20, SAVE10:10, FREE100:100};
+const AV_COLORS = [["#dbeafe","#1e40af"],["#d1fae5","#065f46"],["#ede9fe","#4c1d95"],["#fce7f3","#831843"],["#fef3c7","#78350f"],["#fee2e2","#991b1b"]];
+const EMOJI_MAP = {Technology:"🖥️",Music:"🎵",Business:"💼",Campus:"🎓",Health:"🏃",Social:"🎉",Sports:"⚽"};
+const BG_MAP = {Technology:"#dbeafe",Music:"#fce7f3",Business:"#d1fae5",Campus:"#ede9fe",Health:"#fef3c7",Social:"#ffedd5",Sports:"#dcfce7"};
+
+let state = {
+  screen: "home",
+  detail: null,
+  saved: [],
+  myEvents: [],
+  tickets: [
+    {id:"TKT-00123",eventTitle:"Nairobi Tech Summit 2026",type:"VIP",date:"Apr 12, 2026",status:"valid"},
+    {id:"TKT-00456",eventTitle:"Afrobeats Night Out",type:"Regular",date:"Apr 18, 2026",status:"upcoming"},
+  ],
+  user: {name:"David Kamau",initials:"DK",eventsAttended:12,connections:89},
+  homeCat: "All",
+  explorePriceFilter: "All",
+  exploreCatFilter: "All",
+  createStep: 1,
+  createForm: {name:"",category:"Technology",desc:"",date:"",time:"",location:"",capacity:"",isPaid:false,price:""},
+  modalTier: "Regular",
+  modalPayMethod: "mpesa",
+  modalPhone: "",
+  modalPromo: "",
+  modalPromoDisc: null,
+  modalPromoMsg: "",
+  profileTab: "tickets",
+  detailReviews: [],
+  newRevRating: 0,
+  newRevComment: "",
+};
+
+// ─── HELPERS ────────────────────────────────────────────────────────
+function fmtPrice(p){return p===0?"Free":`KSh ${p.toLocaleString()}`;}
+function fmtDate(d,t){if(!d)return"";const dt=new Date(`${d}T${t||"00:00"}`);return dt.toLocaleDateString("en-KE",{weekday:"short",day:"numeric",month:"short",year:"numeric"})+(t?` · ${t}`:"");}
+function spotsLeft(ev){return ev.capacity-ev.sold;}
+function randId(){return"TKT-"+Math.random().toString(36).substr(2,5).toUpperCase();}
+function qrSVG(size=70){
+  const p=[[1,1,1,1,1,1,1,0,1,0,1],[1,0,0,0,0,0,1,0,0,1,0],[1,0,1,1,1,0,1,0,1,1,1],[1,0,1,1,1,0,1,0,0,0,1],[1,0,1,1,1,0,1,0,1,0,0],[1,0,0,0,0,0,1,0,0,1,1],[1,1,1,1,1,1,1,0,1,0,1],[0,0,0,0,0,0,0,0,1,1,0],[1,0,1,1,0,1,1,1,1,0,1],[0,1,0,0,1,0,0,1,0,1,1],[1,1,1,0,1,1,1,0,1,0,1]];
+  const c=size/11;let svg=`<svg width="${size}" height="${size}">`;
+  p.forEach((r,ri)=>r.forEach((v,ci)=>{if(v)svg+=`<rect x="${ci*c}" y="${ri*c}" width="${c}" height="${c}" fill="#1f2937"/>`;} ));
+  return svg+"</svg>";
+}
+function starsHTML(rating,interactive=false,cb=""){
+  let h="";
+  for(let s=1;s<=5;s++){
+    const filled=s<=rating?"#f59e0b":"#d1d5db";
+    if(interactive){h+=`<span class="star" style="font-size:22px;color:${filled};" onmouseover="hoverStar(${s})" onmouseout="unhoverStar(${rating})" onclick="${cb}(${s})">★</span>`;}
+    else{h+=`<span style="font-size:13px;color:${filled};">★</span>`;}
+  }
+  return `<span style="display:flex;gap:2px;">${h}</span>`;
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────
+function goTo(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  document.getElementById('bottom-nav').style.display=screen==='detail'?'none':'flex';
+  state.screen=screen;
+  if(screen==='home')renderHome();
+  if(screen==='explore')renderExplore();
+  if(screen==='detail')renderDetail();
+  if(screen==='create')renderCreate();
+  if(screen==='profile')renderProfile();
+}
+function setNav(el){document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');}
+function goBack(){goTo(state.prevScreen||"home");const tabs={"home":0,"explore":1,"create":2,"profile":3};const idx=tabs[state.prevScreen||"home"];const navBtns=document.querySelectorAll('.nav-btn');if(navBtns[idx])setNav(navBtns[idx]);}
+
+// ─── EVENT CARD HTML ─────────────────────────────────────────────────
+function evCardHTML(ev){
+  const left=spotsLeft(ev);
+  const badge=left<20&&left>0?`<span class="badge badge-red">Only ${left} left!</span>`:left===0?`<span class="badge badge-gray">Sold out</span>`:"";
+  return `<div class="ev-card" onclick="openDetail('${ev.id}')">
+    <div class="ev-card-img" style="background:${ev.bg};">${ev.emoji}</div>
+    <div class="ev-card-body">
+      <div style="display:flex;justify-content:space-between;margin-bottom:5px;">
+        <span style="font-size:11px;background:${ev.bg};color:#374151;padding:2px 8px;border-radius:20px;font-weight:500;">${ev.category}</span>
+        ${badge}
+      </div>
+      <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:4px;line-height:1.3;">${ev.title}</div>
+      <div style="font-size:11px;color:#6b7280;margin-bottom:2px;">📅 ${fmtDate(ev.date,ev.time)}</div>
+      <div style="font-size:11px;color:#6b7280;margin-bottom:7px;">📍 ${ev.location.split(",")[0]}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-weight:700;font-size:14px;color:${ev.price===0?"#059669":"#111827"};">${fmtPrice(ev.price)}</span>
+        <span style="font-size:11px;color:#9ca3af;">👥 ${ev.sold}</span>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ─── HOME ────────────────────────────────────────────────────────────
+function renderHome(){
+  const q=document.getElementById('home-search')?.value.toLowerCase()||"";
+  // cats
+  let catsH="";
+  CATS.forEach(c=>{catsH+=`<button class="cat-btn ${state.homeCat===c?'on':''}" onclick="state.homeCat='${c}';renderHome();">${c}</button>`;});
+  document.getElementById('home-cats').innerHTML=catsH;
+
+  const fil=events.filter(e=>(state.homeCat==="All"||e.category===state.homeCat)&&(e.title.toLowerCase().includes(q)||e.location.toLowerCase().includes(q)));
+
+  let html="";
+  if(q||state.homeCat!=="All"){
+    html+=`<div style="font-size:13px;color:#6b7280;margin-bottom:12px;">${fil.length} result${fil.length!==1?"s":""}</div>`;
+    if(fil.length===0)html+=`<div style="text-align:center;padding:40px 20px;color:#9ca3af;"><div style="font-size:36px;margin-bottom:10px;">🔍</div><div style="font-weight:600;color:#374151;margin-bottom:4px;">No events found</div><div style="font-size:13px;">Try a different search or category</div></div>`;
+    fil.forEach(ev=>html+=evCardHTML(ev));
+  } else {
+    // Trending
+    html+=`<div style="padding:16px 0 0;"><div style="font-weight:700;font-size:14px;color:#111827;margin-bottom:10px;">🔥 Trending now</div><div class="trending-strip">`;
+    events.filter(e=>e.trending).forEach(ev=>{
+      html+=`<div class="trend-card" onclick="openDetail('${ev.id}')"><div class="trend-img" style="background:${ev.bg};">${ev.emoji}</div><div style="padding:8px 10px;"><div style="font-size:12px;font-weight:600;color:#111827;line-height:1.3;margin-bottom:2px;">${ev.title}</div><div style="font-size:11px;color:#9ca3af;">${ev.location.split(",")[0]}</div></div></div>`;
+    });
+    html+=`</div></div>`;
+    // Featured
+    html+=`<div style="margin-top:18px;"><div class="section-title">⭐ Featured events</div>`;
+    events.filter(e=>e.featured).forEach(ev=>html+=evCardHTML(ev));
+    html+=`</div>`;
+  }
+  document.getElementById('home-content').innerHTML=html;
+}
+
+// ─── EXPLORE ─────────────────────────────────────────────────────────
+function renderExplore(){
+  const q=document.getElementById('explore-search')?.value.toLowerCase()||"";
+  let filH=``;
+  ["All","Free","Paid"].forEach(f=>{filH+=`<button class="filter-btn ${state.explorePriceFilter===f?'on':''}" onclick="state.explorePriceFilter='${f}';renderExplore();">${f}</button>`;});
+  CATS.filter(c=>c!=="All").forEach(c=>{filH+=`<button class="filter-btn ${state.exploreCatFilter===c?'on':''}" onclick="state.exploreCatFilter=state.exploreCatFilter==='${c}'?'All':'${c}';renderExplore();">${c}</button>`;});
+  document.getElementById('explore-filters').innerHTML=filH;
+
+  const fil=events.filter(e=>{
+    const mc=state.exploreCatFilter==="All"||e.category===state.exploreCatFilter;
+    const mp=state.explorePriceFilter==="All"||(state.explorePriceFilter==="Free"&&e.price===0)||(state.explorePriceFilter==="Paid"&&e.price>0);
+    const mq=e.title.toLowerCase().includes(q)||e.location.toLowerCase().includes(q);
+    return mc&&mp&&mq;
+  });
+  let html=`<div style="font-size:12px;color:#6b7280;margin-bottom:10px;">${fil.length} event${fil.length!==1?"s":""} found</div>`;
+  if(fil.length===0)html+=`<div style="text-align:center;padding:40px 20px;color:#9ca3af;"><div style="font-size:36px;margin-bottom:10px;">🎭</div><div style="font-weight:600;color:#374151;margin-bottom:4px;">No events found</div><div style="font-size:13px;">Try adjusting your filters</div></div>`;
+  fil.forEach(ev=>html+=evCardHTML(ev));
+  document.getElementById('explore-content').innerHTML=html;
+}
+
+// ─── DETAIL ──────────────────────────────────────────────────────────
+function openDetail(id){
+  state.prevScreen=state.screen||"home";
+  state.detail=events.find(e=>e.id===id);
+  state.detailReviews=[...(state.detail?.reviews||[])];
+  state.newRevRating=0; state.newRevComment="";
+  goTo('detail');
+}
+function renderDetail(){
+  const ev=state.detail;
+  if(!ev)return;
+  const left=spotsLeft(ev);
+  const isSaved=state.saved.includes(ev.id);
+  document.getElementById('save-btn').textContent=isSaved?"❤️":"🤍";
+  document.getElementById('save-btn').style.background=isSaved?"#fee2e2":"#f3f4f6";
+
+  let avatarsH="";
+  ev.attendees.slice(0,5).forEach((a,i)=>{
+    const [bg,txt]=AV_COLORS[i%AV_COLORS.length];
+    avatarsH+=`<div style="width:30px;height:30px;border-radius:50%;background:${bg};border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:${txt};margin-left:${i>0?'-8px':'0'};z-index:${5-i};">${a}</div>`;
+  });
+  avatarsH+=`<div style="width:30px;height:30px;border-radius:50%;background:#f3f4f6;border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:9px;color:#6b7280;margin-left:-8px;font-weight:600;">+${ev.sold-5}</div>`;
+
+  let reviewsH="";
+  state.detailReviews.forEach(r=>{reviewsH+=`<div class="review-card"><div style="display:flex;align-items:center;gap:8px;margin-bottom:5px;"><div class="avatar" style="width:30px;height:30px;background:#dbeafe;font-size:10px;color:#1d4ed8;">${r.avatar}</div><div><div style="font-weight:600;font-size:12px;color:#111827;">${r.user}</div>${starsHTML(r.rating)}</div></div><div style="font-size:12px;color:#4b5563;">${r.comment}</div></div>`;});
+  if(state.detailReviews.length===0)reviewsH=`<div style="font-size:13px;color:#9ca3af;margin-bottom:10px;">No reviews yet. Be the first!</div>`;
+
+  document.getElementById('detail-content').innerHTML=`
+    <div style="height:190px;background:${ev.bg};display:flex;align-items:center;justify-content:center;font-size:72px;">${ev.emoji}</div>
+    <div style="padding:14px 16px 0;">
+      <div style="display:flex;gap:7px;margin-bottom:8px;">
+        <span style="font-size:11px;background:${ev.bg};color:#374151;padding:3px 9px;border-radius:20px;font-weight:500;">${ev.category}</span>
+        ${ev.trending?'<span style="font-size:11px;background:#fef3c7;color:#78350f;padding:3px 9px;border-radius:20px;">🔥 Trending</span>':""}
+        ${left<20&&left>0?`<span style="font-size:11px;background:#fee2e2;color:#991b1b;padding:3px 9px;border-radius:20px;">Only ${left} left!</span>`:""}
+      </div>
+      <div style="font-weight:800;font-size:19px;color:#111827;line-height:1.3;margin-bottom:14px;">${ev.title}</div>
+      <div class="info-row"><span class="info-icon">📅</span><div><div class="info-label">Date & time</div><div class="info-val">${fmtDate(ev.date,ev.time)}</div></div></div>
+      <div class="info-row"><span class="info-icon">📍</span><div><div class="info-label">Location</div><div class="info-val">${ev.location}</div></div></div>
+      <div class="info-row"><span class="info-icon">🎟️</span><div><div class="info-label">Availability</div><div class="info-val">${ev.sold}/${ev.capacity} attending · ${left>0?left+" spots left":"Sold out"}</div></div></div>
+      <div class="map-box" onclick="window.open('https://maps.google.com/?q=${encodeURIComponent(ev.location)}')">
+        <span style="font-size:26px;">🗺️</span>
+        <div style="font-size:13px;font-weight:600;color:#1d4ed8;">View on Google Maps</div>
+        <div style="font-size:11px;color:#3b82f6;">${ev.location}</div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:7px;">About this event</div>
+        <div style="font-size:13px;color:#4b5563;line-height:1.75;">${ev.description}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;">${ev.tags.map(t=>`<span style="font-size:11px;background:#f3f4f6;color:#374151;padding:3px 10px;border-radius:20px;">${t}</span>`).join("")}</div>
+      </div>
+      <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:8px;">Organizer</div>
+      <div class="organizer-card">
+        <div class="avatar" style="width:42px;height:42px;background:#dbeafe;font-size:13px;color:#1d4ed8;">${ev.organizer.split(" ").map(w=>w[0]).join("").slice(0,2)}</div>
+        <div><div style="font-weight:600;font-size:13px;color:#111827;">${ev.organizer}</div><div style="font-size:12px;color:#6b7280;">${ev.organizerEvents} events · ⭐ ${ev.organizerRating}</div></div>
+      </div>
+      <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:10px;">Attendees (${ev.sold})</div>
+      <div style="display:flex;margin-bottom:18px;">${avatarsH}</div>
+      <div style="font-weight:700;font-size:13px;color:#111827;margin-bottom:10px;">Reviews (${state.detailReviews.length})</div>
+      ${reviewsH}
+      <div style="background:#f9fafb;border-radius:14px;padding:14px;margin-bottom:90px;border:1px solid #f3f4f6;">
+        <div style="font-weight:600;font-size:13px;color:#111827;margin-bottom:8px;">Leave a review</div>
+        <div id="review-stars">${starsHTML(state.newRevRating,true,"setRevStar")}</div>
+        <textarea id="rev-comment" placeholder="Share your experience..." style="width:100%;margin-top:9px;border:1px solid #e5e7eb;border-radius:10px;padding:8px 10px;font-size:13px;resize:none;min-height:65px;outline:none;font-family:inherit;">${state.newRevComment}</textarea>
+        <button onclick="submitReview()" style="margin-top:7px;background:#2563eb;color:#fff;border:none;border-radius:9px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;">Submit review</button>
+      </div>
+    </div>`;
+
+  document.getElementById('detail-cta').innerHTML=`
+    <div><div style="font-size:10px;color:#9ca3af;">From</div><div style="font-weight:800;font-size:17px;color:${ev.price===0?"#059669":"#111827"};">${fmtPrice(ev.price)}</div></div>
+    <button onclick="${left>0?"openPaymentModal()":"void(0)"}" style="flex:1;background:${left>0?"#2563eb":"#9ca3af"};color:#fff;border:none;border-radius:13px;padding:13px;font-size:14px;font-weight:700;cursor:${left>0?"pointer":"not-allowed"};">${left>0?(ev.price===0?"RSVP for Free":"Get Ticket"):"Sold Out"}</button>`;
+}
+
+function toggleSave(){
+  const id=state.detail?.id;
+  if(!id)return;
+  if(state.saved.includes(id))state.saved=state.saved.filter(x=>x!==id);
+  else state.saved.push(id);
+  renderDetail();
+}
+
+function hoverStar(n){document.getElementById('review-stars').innerHTML=starsHTML(n,true,"setRevStar");}
+function unhoverStar(r){document.getElementById('review-stars').innerHTML=starsHTML(r,true,"setRevStar");}
+function setRevStar(n){state.newRevRating=n;document.getElementById('review-stars').innerHTML=starsHTML(n,true,"setRevStar");}
+function submitReview(){
+  const comment=document.getElementById('rev-comment')?.value||"";
+  if(!state.newRevRating){alert("Please select a star rating");return;}
+  state.detailReviews.unshift({user:"David Kamau",rating:state.newRevRating,comment,avatar:"DK"});
+  state.newRevRating=0;state.newRevComment="";
+  renderDetail();
+}
+
+// ─── PAYMENT MODAL ──────────────────────────────────────────────────
+function openPaymentModal(){
+  state.modalTier="Regular";state.modalPayMethod="mpesa";state.modalPhone="";
+  state.modalPromo="";state.modalPromoDisc=null;state.modalPromoMsg="";
+  renderModal();
+  document.getElementById('payment-modal').classList.add('open');
+}
+function closeModal(){document.getElementById('payment-modal').classList.remove('open');}
+
+function renderModal(){
+  const ev=state.detail;if(!ev)return;
+  const tiers=[{name:"Regular",mult:1},{name:"VIP",mult:2.5},{name:"Early Bird",mult:0.7}];
+  const basePrice=Math.round((tiers.find(t=>t.name===state.modalTier)?.mult||1)*ev.price);
+  const disc=state.modalPromoDisc?Math.round(basePrice*state.modalPromoDisc/100):0;
+  const finalPrice=Math.max(0,basePrice-disc);
+
+  let tiersH="";
+  tiers.forEach(t=>{
+    const p=Math.round(t.mult*ev.price);
+    tiersH+=`<div class="tier-opt ${state.modalTier===t.name?'selected':''}" onclick="state.modalTier='${t.name}';renderModal();"><div style="font-weight:600;font-size:13px;color:#111827;">${t.name}</div><div style="font-weight:700;font-size:13px;color:${p===0?'#059669':'#111827'};">${fmtPrice(p)}</div></div>`;
+  });
+
+  let promoH="";
+  if(basePrice>0){
+    promoH=`<div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:6px;margin-top:10px;">PROMO CODE</div>
+    <div style="display:flex;gap:7px;margin-bottom:5px;">
+      <input id="promo-input" value="${state.modalPromo}" oninput="state.modalPromo=this.value.toUpperCase();this.value=state.modalPromo;state.modalPromoMsg='';" placeholder="e.g. EARLY20" style="flex:1;border:1px solid #e5e7eb;border-radius:9px;padding:8px 11px;font-size:13px;outline:none;font-family:monospace;"/>
+      <button onclick="applyPromo()" style="background:#2563eb;color:#fff;border:none;border-radius:9px;padding:8px 14px;font-size:12px;font-weight:600;cursor:pointer;">Apply</button>
+    </div>
+    ${state.modalPromoMsg?`<div style="font-size:11px;margin-bottom:5px;color:${state.modalPromoDisc?'#059669':'#dc2626'};">${state.modalPromoMsg}</div>`:''}
+    <div style="font-size:10px;color:#9ca3af;margin-bottom:12px;">Try: EARLY20 · SAVE10 · FREE100</div>`;
+  }
+
+  let payH="";
+  if(finalPrice>0){
+    payH+=`<div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:7px;">PAYMENT METHOD</div>
+    <div style="display:flex;gap:7px;margin-bottom:12px;">
+      <button class="pay-opt ${state.modalPayMethod==='mpesa'?'selected':''}" onclick="state.modalPayMethod='mpesa';renderModal();">📱<br>M-Pesa</button>
+      <button class="pay-opt ${state.modalPayMethod==='card'?'selected':''}" onclick="state.modalPayMethod='card';renderModal();">💳<br>Card</button>
+      <button class="pay-opt ${state.modalPayMethod==='paypal'?'selected':''}" onclick="state.modalPayMethod='paypal';renderModal();">🅿️<br>PayPal</button>
+    </div>`;
+    if(state.modalPayMethod==="mpesa"){
+      payH+=`<div style="margin-bottom:12px;"><div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:6px;">SAFARICOM NUMBER</div><div style="display:flex;"><span style="background:#f3f4f6;border:1px solid #e5e7eb;border-right:none;border-radius:9px 0 0 9px;padding:9px 11px;font-size:13px;color:#374151;">+254</span><input id="phone-input" type="tel" value="${state.modalPhone}" oninput="state.modalPhone=this.value;" placeholder="712 345 678" style="flex:1;border:1px solid #e5e7eb;border-radius:0 9px 9px 0;padding:9px 11px;font-size:13px;outline:none;font-family:inherit;"/></div></div>`;
+    }
+    if(state.modalPayMethod==="card"){
+      payH+=`<div style="margin-bottom:12px;"><div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:6px;">CARD DETAILS</div><input id="card-num" placeholder="Card number" class="input" style="margin-bottom:7px;" oninput="state.cardNum=this.value;" maxlength="19"/><div style="display:flex;gap:7px;"><input id="card-exp" placeholder="MM/YY" class="input" oninput="state.cardExp=this.value;" maxlength="5"/><input id="card-cvv" placeholder="CVV" class="input" oninput="state.cardCvv=this.value;" maxlength="4"/></div></div>`;
+    }
+    if(state.modalPayMethod==="paypal"){
+      payH+=`<div style="text-align:center;padding:10px 0 12px;font-size:13px;color:#6b7280;">You'll be redirected to PayPal to complete payment.</div>`;
+    }
+  }
+
+  document.getElementById('modal-content').innerHTML=`
+    <div style="font-size:11px;font-weight:600;color:#6b7280;margin-bottom:8px;">SELECT TICKET TYPE</div>
+    ${tiersH}
+    ${promoH}
+    <div style="background:#f9fafb;border-radius:11px;padding:11px;margin-bottom:14px;border:1px solid #f3f4f6;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:#6b7280;margin-bottom:3px;"><span>${state.modalTier} ticket</span><span>${fmtPrice(basePrice)}</span></div>
+      ${disc>0?`<div style="display:flex;justify-content:space-between;font-size:12px;color:#059669;margin-bottom:3px;"><span>Discount</span><span>-${fmtPrice(disc)}</span></div>`:""}
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:#111827;border-top:1px solid #e5e7eb;padding-top:7px;margin-top:3px;"><span>Total</span><span style="color:${finalPrice===0?'#059669':'#111827'};">${fmtPrice(finalPrice)}</span></div>
+    </div>
+    ${payH}
+    <button id="pay-btn" onclick="processPayment()" style="width:100%;background:#2563eb;color:#fff;border:none;border-radius:13px;padding:14px;font-size:14px;font-weight:700;cursor:pointer;">${finalPrice===0?"Confirm Free RSVP":`Pay ${fmtPrice(finalPrice)}`}</button>
+    <div style="font-size:10px;color:#9ca3af;text-align:center;margin-top:8px;">🔒 Secured by Stripe & Safaricom Daraja API</div>`;
+}
+
+function applyPromo(){
+  const c=state.modalPromo.toUpperCase().trim();
+  if(PROMOS[c]){state.modalPromoDisc=PROMOS[c];state.modalPromoMsg=`✅ ${PROMOS[c]}% off applied!`;}
+  else{state.modalPromoDisc=null;state.modalPromoMsg="❌ Invalid promo code";}
+  renderModal();
+}
+
+function processPayment(){
+  const phone=document.getElementById('phone-input')?.value||state.modalPhone;
+  if(state.modalPayMethod==="mpesa"&&phone.length<9){alert("Enter a valid Safaricom number");return;}
+  const btn=document.getElementById('pay-btn');
+  btn.innerHTML='<span class="spinner"></span> Processing...';btn.disabled=true;
+  setTimeout(()=>{
+    closeModal();
+    const tid=randId();
+    const ev=state.detail;
+    // Add ticket
+    state.tickets.unshift({id:tid,eventTitle:ev.title,type:state.modalTier,date:fmtDate(ev.date,ev.time).split("·")[0].trim(),status:"upcoming"});
+    // Update sold count
+    const idx=events.findIndex(e=>e.id===ev.id);if(idx>-1)events[idx].sold++;
+    state.user.eventsAttended++;
+    showBookingSuccess(ev,state.modalTier,tid);
+  },2000);
+}
+
+function showBookingSuccess(ev,tier,tid){
+  document.getElementById('detail-content').innerHTML=`
+    <div class="success-screen">
+      <div class="success-icon" style="background:#d1fae5;">✅</div>
+      <div style="font-weight:700;font-size:20px;color:#111827;margin-bottom:5px;">Ticket Confirmed!</div>
+      <div style="font-size:13px;color:#6b7280;margin-bottom:24px;">Your ${tier} ticket for ${ev.title} is booked.</div>
+      <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:16px;padding:20px;width:100%;max-width:300px;text-align:center;margin-bottom:20px;">
+        <div style="font-weight:600;font-size:14px;color:#111827;margin-bottom:3px;">${ev.title}</div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:14px;">${fmtDate(ev.date,ev.time)} · ${tier}</div>
+        ${qrSVG(90)}
+        <div style="font-size:11px;color:#9ca3af;margin-top:8px;font-family:monospace;">${tid}</div>
+      </div>
+      <button class="btn" style="width:100%;max-width:300px;margin-bottom:10px;" onclick="goTo('home');setNav(document.querySelectorAll('.nav-btn')[0]);">Back to Home</button>
+      <button class="btn-green" style="width:100%;max-width:300px;" onclick="shareWhatsApp()">📲 Share via WhatsApp</button>
+    </div>`;
+  document.getElementById('detail-cta').innerHTML="";
+}
+
+// ─── CREATE ──────────────────────────────────────────────────────────
+function renderCreate(){
+  document.getElementById('step1-bar').className='step-bar done';
+  document.getElementById('step2-bar').className=`step-bar${state.createStep>=2?' done':''}`;
+  document.getElementById('step-label').textContent=`Step ${state.createStep} of 2 · ${state.createStep===1?"Basic info":"Details & pricing"}`;
+  const f=state.createForm;
+  let html="";
+  if(state.createStep===1){
+    html=`
+      <div onclick="triggerImageUpload()" id="banner-preview" style="background:#f0f9ff;border:2px dashed #93c5fd;border-radius:14px;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;margin-bottom:14px;gap:5px;">
+        <span style="font-size:28px;">📸</span><div style="font-size:12px;font-weight:600;color:#3b82f6;">Upload event banner</div><div style="font-size:11px;color:#93c5fd;">JPG, PNG up to 5MB</div>
+      </div>
+      <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Event name *</label><input class="input ${!f.name&&state.createFormTouched?'input-err':''}" value="${f.name}" oninput="state.createForm.name=this.value;" placeholder="e.g. Nairobi Tech Summit 2026"/>${!f.name&&state.createFormTouched?'<div style="font-size:11px;color:#dc2626;margin-top:3px;">⚠️ Required</div>':''}</div>
+      <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Category</label><select class="input" onchange="state.createForm.category=this.value;">${CATS.filter(c=>c!=="All").map(c=>`<option ${f.category===c?'selected':''}>${c}</option>`).join("")}</select></div>
+      <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Description</label><textarea class="input" style="min-height:75px;resize:vertical;" oninput="state.createForm.desc=this.value;" placeholder="Describe your event...">${f.desc}</textarea><button onclick="generateDesc()" id="ai-btn" style="margin-top:6px;background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;border-radius:8px;padding:7px 13px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;">✨ Generate with AI</button></div>
+      <button class="btn" onclick="goCreateStep2()">Continue →</button>`;
+  } else {
+    html=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Date *</label><input type="date" class="input" value="${f.date}" onchange="state.createForm.date=this.value;"/></div>
+        <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Time</label><input type="time" class="input" value="${f.time}" onchange="state.createForm.time=this.value;"/></div>
+      </div>
+      <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Location *</label><input class="input" value="${f.location}" oninput="state.createForm.location=this.value;" placeholder="e.g. KICC, Nairobi CBD"/></div>
+      <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Capacity *</label><input type="number" class="input" value="${f.capacity}" oninput="state.createForm.capacity=this.value;" placeholder="Max number of attendees"/></div>
+      <div style="margin-bottom:13px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Ticket pricing</label>
+        <div style="display:flex;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin-bottom:9px;">
+          <button class="price-tog ${!f.isPaid?'on':''}" onclick="state.createForm.isPaid=false;renderCreate();">Free</button>
+          <button class="price-tog ${f.isPaid?'on':''}" onclick="state.createForm.isPaid=true;renderCreate();">Paid</button>
+        </div>
+        ${f.isPaid?`<input type="number" class="input" value="${f.price}" oninput="state.createForm.price=this.value;" placeholder="Ticket price in KSh"/>`:""}
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button class="btn-outline" style="flex:1;" onclick="state.createStep=1;renderCreate();">← Back</button>
+        <button class="btn" style="flex:2;" onclick="publishEvent()">🚀 Publish event</button>
+      </div>`;
+  }
+  document.getElementById('create-content').innerHTML=html;
+}
+
+function goCreateStep2(){
+  state.createFormTouched=true;
+  if(!state.createForm.name.trim()){renderCreate();return;}
+  state.createStep=2;renderCreate();
+}
+
+async function generateDesc(){
+  const btn=document.getElementById('ai-btn');
+  if(!state.createForm.name){alert("Enter an event name first");return;}
+  btn.textContent="✨ Generating...";btn.disabled=true;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20260514",max_tokens:300,messages:[{role:"user",content:`Write a 2-sentence event description for: "${state.createForm.name}" (${state.createForm.category} event in Kenya). Return only the description.`}]})});
+    const d=await r.json();state.createForm.desc=d.content?.[0]?.text||"";
+  }catch{state.createForm.desc=`Join us for an incredible ${state.createForm.name} experience! Don't miss this amazing ${state.createForm.category.toLowerCase()} event in Kenya.`;}
+  renderCreate();
+}
+
+function publishEvent(){
+  const f=state.createForm;
+  if(!f.name||!f.date||!f.location||!f.capacity){alert("Please fill in all required fields");return;}
+  const ev={id:"e"+Date.now(),emoji:EMOJI_MAP[f.category]||"🎪",bg:BG_MAP[f.category]||"#f3f4f6",category:f.category,title:f.name,date:f.date,time:f.time,location:f.location,price:f.isPaid?Number(f.price):0,capacity:Number(f.capacity),sold:0,description:f.desc||`${f.name} — a ${f.category} event in Kenya.`,organizer:"David Kamau",organizerRating:5,organizerEvents:5,tags:[`#${f.category.toLowerCase()}`],attendees:[],reviews:[],featured:false,trending:false};
+  events.unshift(ev);state.myEvents.unshift(ev);
+  state.createForm={name:"",category:"Technology",desc:"",date:"",time:"",location:"",capacity:"",isPaid:false,price:""};
+  state.createStep=1;state.createFormTouched=false;
+  document.getElementById('create-content').innerHTML=`
+    <div class="success-screen">
+      <div class="success-icon" style="background:#dbeafe;">🚀</div>
+      <div style="font-weight:700;font-size:20px;color:#111827;margin-bottom:5px;">Event Published!</div>
+      <div style="font-size:13px;color:#6b7280;margin-bottom:24px;">Your event is live on EventiQ. Share it to get attendees!</div>
+      <button class="btn" style="width:100%;max-width:300px;margin-bottom:10px;" onclick="goTo('explore');setNav(document.querySelectorAll('.nav-btn')[1]);">View all events</button>
+      <button class="btn-green" style="width:100%;max-width:300px;" onclick="shareWhatsApp()">📲 Share via WhatsApp</button>
+    </div>`;
+  document.getElementById('step1-bar').className='step-bar done';
+  document.getElementById('step2-bar').className='step-bar done';
+}
+
+// ─── PROFILE ─────────────────────────────────────────────────────────
+function renderProfile(){
+  document.getElementById('profile-stats').innerHTML=
+    [{n:state.user.eventsAttended+state.tickets.length,l:"Attended"},{n:state.myEvents.length,l:"Created"},{n:state.user.connections,l:"Connections"}]
+    .map(s=>`<div style="text-align:center;"><div style="font-weight:700;font-size:17px;color:#111827;">${s.n}</div><div style="font-size:11px;color:#9ca3af;">${s.l}</div></div>`).join("");
+  renderProfileTab();
+}
+function switchProfileTab(tab,el){
+  state.profileTab=tab;
+  document.querySelectorAll('.ptab').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  renderProfileTab();
+}
+function renderProfileTab(){
+  let html="";
+  const SC={valid:{bg:"#d1fae5",tc:"#065f46"},upcoming:{bg:"#fef3c7",tc:"#78350f"},used:{bg:"#f3f4f6",tc:"#6b7280"}};
+
+  if(state.profileTab==="tickets"){
+    if(state.tickets.length===0){
+      html=`<div style="text-align:center;padding:36px 20px;color:#9ca3af;"><div style="font-size:36px;margin-bottom:10px;">🎟️</div><div style="font-weight:600;color:#374151;margin-bottom:4px;">No tickets yet</div><button class="btn" style="width:auto;padding:9px 18px;margin-top:8px;" onclick="goTo('explore');setNav(document.querySelectorAll('.nav-btn')[1]);">Browse events</button></div>`;
+    } else {
+      state.tickets.forEach(t=>{
+        const s=SC[t.status]||SC.used;
+        html+=`<div class="ticket-card"><div class="ticket-top"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;"><div style="font-weight:700;font-size:13px;color:#111827;">${t.eventTitle}</div><span style="font-size:10px;background:${s.bg};color:${s.tc};padding:2px 8px;border-radius:20px;font-weight:600;">${t.status}</span></div><div style="font-size:11px;color:#6b7280;">${t.date} · ${t.type}</div></div><div class="ticket-bottom"><div><div style="font-size:10px;color:#9ca3af;">Ticket ID</div><div style="font-size:11px;font-family:monospace;font-weight:600;color:#111827;">${t.id}</div></div>${qrSVG(48)}</div></div>`;
+      });
+    }
+  }
+
+  if(state.profileTab==="events"){
+    if(state.myEvents.length===0){
+      html=`<div style="text-align:center;padding:36px 20px;color:#9ca3af;"><div style="font-size:36px;margin-bottom:10px;">📅</div><div style="font-weight:600;color:#374151;margin-bottom:4px;">No events created</div><button class="btn" style="width:auto;padding:9px 18px;margin-top:8px;" onclick="goTo('create');setNav(document.querySelectorAll('.nav-btn')[2]);">Create your first event</button></div>`;
+    } else {
+      state.myEvents.forEach(ev=>{
+        html+=`<div style="background:#fff;border:1px solid #f3f4f6;border-radius:13px;padding:13px;margin-bottom:9px;"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;"><div style="width:42px;height:42px;border-radius:10px;background:${ev.bg};display:flex;align-items:center;justify-content:center;font-size:20px;">${ev.emoji}</div><div style="flex:1;"><div style="font-weight:600;font-size:13px;color:#111827;">${ev.title}</div><div style="font-size:11px;color:#6b7280;">${fmtDate(ev.date,ev.time)}</div></div></div><div style="display:flex;gap:7px;"><button onclick="openDetail('${ev.id}')" style="flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;background:#fff;font-family:inherit;">View</button><button onclick="deleteMyEvent('${ev.id}')" style="flex:1;border:1px solid #fca5a5;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer;background:#fff;color:#dc2626;font-family:inherit;">Delete</button></div></div>`;
+      });
+    }
+  }
+
+  if(state.profileTab==="settings"){
+    html=`<div style="background:#fff;border:1px solid #f3f4f6;border-radius:16px;overflow:hidden;">`;
+    [{i:"🔔",l:"Notifications",d:"Event reminders & updates"},{i:"🔒",l:"Privacy & Security",d:"Account & data"},{i:"💳",l:"Payment Methods",d:"Cards & M-Pesa"},{i:"🌍",l:"Language",d:"English (Kenya)"},{i:"📲",l:"Connected Apps",d:"WhatsApp, Google"}].forEach(item=>{
+      html+=`<div class="settings-row" onclick="alert('Opening ${item.l}...')"><span style="font-size:18px;margin-right:12px;">${item.i}</span><div style="flex:1;"><div style="font-size:13px;font-weight:500;color:#111827;">${item.l}</div><div style="font-size:11px;color:#9ca3af;">${item.d}</div></div><span style="color:#d1d5db;font-size:16px;">›</span></div>`;
+    });
+    html+=`<div class="settings-row" onclick="signOut()"><span style="font-size:18px;margin-right:12px;">🚪</span><div style="font-size:13px;font-weight:500;color:#dc2626;">Sign out</div></div></div>`;
+  }
+  document.getElementById('profile-content').innerHTML=html;
+}
+
+function deleteMyEvent(id){
+  if(!confirm("Delete this event?"))return;
+  events=events.filter(e=>e.id!==id);
+  state.myEvents=state.myEvents.filter(e=>e.id!==id);
+  renderProfile();
+}
+
+
+// ─── SHARE ──────────────────────────────────────────────────────────
+function shareEvent(){
+  const ev=state.detail;
+  if(!ev)return;
+  const text=`🎉 ${ev.title}\n📅 ${fmtDate(ev.date,ev.time)}\n📍 ${ev.location}\n🎟️ ${fmtPrice(ev.price)}\n\nFind it on EventiQ!`;
+  if(navigator.share){
+    navigator.share({title:ev.title,text,url:window.location.href}).catch(()=>copyToClipboard(text));
+  } else {
+    showShareSheet(ev,text);
+  }
+}
+
+function showShareSheet(ev,text){
+  const waUrl=`https://wa.me/?text=${encodeURIComponent(text)}`;
+  const twUrl=`https://twitter.com/intent/tweet?text=${encodeURIComponent(ev.title)}&url=${encodeURIComponent(window.location.href)}`;
+  const existing=document.getElementById('share-sheet');
+  if(existing)existing.remove();
+  const sheet=document.createElement('div');
+  sheet.id='share-sheet';
+  sheet.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;justify-content:center;z-index:200;max-width:430px;left:50%;transform:translateX(-50%);';
+  sheet.innerHTML=`<div style="background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;">
+    <div style="font-weight:700;font-size:15px;color:#111827;margin-bottom:16px;">Share event</div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px;">
+      <a href="${waUrl}" target="_blank" style="display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;"><div style="width:52px;height:52px;background:#d1fae5;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;">📲</div><span style="font-size:11px;color:#374151;">WhatsApp</span></a>
+      <a href="${twUrl}" target="_blank" style="display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;"><div style="width:52px;height:52px;background:#dbeafe;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;">🐦</div><span style="font-size:11px;color:#374151;">Twitter/X</span></a>
+      <div onclick="copyToClipboard('${text.replace(/'/g,"\'").replace(/\n/g,' ')}')" style="display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;"><div style="width:52px;height:52px;background:#f3f4f6;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;">🔗</div><span style="font-size:11px;color:#374151;">Copy link</span></div>
+      <div onclick="copyToClipboard('${text.replace(/'/g,"\'").replace(/\n/g,' ')}')" style="display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;"><div style="width:52px;height:52px;background:#ede9fe;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;">📋</div><span style="font-size:11px;color:#374151;">Copy text</span></div>
+    </div>
+    <button onclick="document.getElementById('share-sheet').remove()" style="width:100%;background:#f3f4f6;color:#374151;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">Cancel</button>
+  </div>`;
+  sheet.addEventListener('click',function(e){if(e.target===sheet)sheet.remove();});
+  document.body.appendChild(sheet);
+}
+
+function shareWhatsApp(){
+  const ev=state.detail;
+  const text=ev
+    ?`🎉 ${ev.title}\n📅 ${fmtDate(ev.date,ev.time)}\n📍 ${ev.location}\n🎟️ ${fmtPrice(ev.price)}\n\nBook on EventiQ!`
+    :`Check out EventiQ for amazing events in Nairobi!`;
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`,'_blank');
+}
+
+function copyToClipboard(text){
+  navigator.clipboard.writeText(text).then(()=>{
+    showToast('✅ Copied to clipboard!');
+  }).catch(()=>{
+    const el=document.createElement('textarea');
+    el.value=text;document.body.appendChild(el);el.select();
+    document.execCommand('copy');document.body.removeChild(el);
+    showToast('✅ Copied!');
+  });
+}
+
+// ─── TOAST NOTIFICATION ─────────────────────────────────────────────
+function showToast(msg,duration=2500){
+  const existing=document.getElementById('toast');
+  if(existing)existing.remove();
+  const toast=document.createElement('div');
+  toast.id='toast';
+  toast.textContent=msg;
+  toast.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:500;z-index:999;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.2);transition:opacity 0.3s;';
+  document.body.appendChild(toast);
+  setTimeout(()=>{toast.style.opacity='0';setTimeout(()=>toast.remove(),300);},duration);
+}
+
+// ─── IMAGE UPLOAD ────────────────────────────────────────────────────
+function triggerImageUpload(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';
+  inp.onchange=function(e){
+    const file=e.target.files[0];
+    if(!file)return;
+    if(file.size>5*1024*1024){showToast('❌ Image must be under 5MB');return;}
+    const reader=new FileReader();
+    reader.onload=function(r){
+      state.createForm.bannerImg=r.target.result;
+      // Update preview
+      const preview=document.querySelector('#banner-preview');
+      if(preview){preview.style.backgroundImage=`url(${r.target.result})`;preview.style.backgroundSize='cover';preview.style.backgroundPosition='center';preview.innerHTML='';}
+      showToast('✅ Image uploaded!');
+    };
+    reader.readAsDataURL(file);
+  };
+  inp.click();
+}
+
+// ─── SETTINGS ────────────────────────────────────────────────────────
+function openSettings(type){
+  const existing=document.getElementById('settings-modal');
+  if(existing)existing.remove();
+  const configs={
+    notifications:{title:'🔔 Notifications',content:`
+      <div style="margin-bottom:14px;"><div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f3f4f6;"><div><div style="font-size:13px;font-weight:500;color:#111827;">Event reminders</div><div style="font-size:11px;color:#9ca3af;">Get reminded before events</div></div><label style="position:relative;display:inline-block;width:44px;height:24px;"><input type="checkbox" checked style="opacity:0;width:0;height:0;" onchange="this.checked?this.nextSibling.style.background='#2563eb':this.nextSibling.style.background='#e5e7eb'"><span style="position:absolute;inset:0;background:#2563eb;border-radius:12px;cursor:pointer;transition:.3s;"></span></label></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #f3f4f6;"><div><div style="font-size:13px;font-weight:500;color:#111827;">New events nearby</div><div style="font-size:11px;color:#9ca3af;">Events in your area</div></div><label style="position:relative;display:inline-block;width:44px;height:24px;"><input type="checkbox" style="opacity:0;width:0;height:0;" onchange="this.checked?this.nextSibling.style.background='#2563eb':this.nextSibling.style.background='#e5e7eb'"><span style="position:absolute;inset:0;background:#e5e7eb;border-radius:12px;cursor:pointer;transition:.3s;"></span></label></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;"><div><div style="font-size:13px;font-weight:500;color:#111827;">Promotions & offers</div><div style="font-size:11px;color:#9ca3af;">Discounts and promo codes</div></div><label style="position:relative;display:inline-block;width:44px;height:24px;"><input type="checkbox" checked style="opacity:0;width:0;height:0;" onchange="this.checked?this.nextSibling.style.background='#2563eb':this.nextSibling.style.background='#e5e7eb'"><span style="position:absolute;inset:0;background:#2563eb;border-radius:12px;cursor:pointer;transition:.3s;"></span></label></div></div>`},
+    privacy:{title:'🔒 Privacy & Security',content:`
+      <div style="margin-bottom:12px;"><div style="font-size:12px;font-weight:600;color:#6b7280;margin-bottom:8px;">ACCOUNT</div>
+      <div onclick="showToast('📧 Password reset email sent!')" style="padding:12px 0;border-bottom:1px solid #f3f4f6;cursor:pointer;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;font-weight:500;color:#111827;">Change password</span><span style="color:#2563eb;font-size:13px;">→</span></div>
+      <div onclick="showToast('📋 Account data download requested!')" style="padding:12px 0;border-bottom:1px solid #f3f4f6;cursor:pointer;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;font-weight:500;color:#111827;">Download my data</span><span style="color:#2563eb;font-size:13px;">→</span></div>
+      <div onclick="if(confirm('Delete account? This cannot be undone.'))showToast('Account deletion requested.')" style="padding:12px 0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;font-weight:500;color:#dc2626;">Delete account</span><span style="color:#dc2626;font-size:13px;">→</span></div></div>`},
+    payment:{title:'💳 Payment Methods',content:`
+      <div style="background:#f9fafb;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #f3f4f6;display:flex;align-items:center;gap:10px;"><span style="font-size:20px;">📱</span><div style="flex:1;"><div style="font-size:13px;font-weight:600;color:#111827;">M-Pesa</div><div style="font-size:11px;color:#6b7280;">+254 7** *** ***</div></div><span style="font-size:11px;background:#d1fae5;color:#065f46;padding:2px 8px;border-radius:20px;font-weight:600;">Default</span></div>
+      <div onclick="showToast('💳 Card management coming soon!')" style="border:2px dashed #e5e7eb;border-radius:12px;padding:14px;text-align:center;cursor:pointer;margin-bottom:10px;"><span style="font-size:13px;color:#6b7280;">+ Add credit/debit card</span></div>
+      <div onclick="showToast('🅿️ PayPal linking coming soon!')" style="border:2px dashed #e5e7eb;border-radius:12px;padding:14px;text-align:center;cursor:pointer;"><span style="font-size:13px;color:#6b7280;">+ Link PayPal account</span></div>`},
+    language:{title:'🌍 Language',content:`
+      <div>${['English (Kenya)','Swahili','French','Arabic'].map((l,i)=>`<div onclick="showToast('Language set to ${l}!');this.closest('.settings-modal-inner').querySelectorAll('.lang-opt').forEach(x=>x.style.background='#fff');this.style.background='#eff6ff';" class="lang-opt" style="padding:13px 14px;border-bottom:1px solid #f3f4f6;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-radius:${i===0?'12px 12px 0 0':i===3?'0 0 12px 12px':'0'};background:${i===0?'#eff6ff':'#fff'};"><span style="font-size:13px;font-weight:500;color:#111827;">${l}</span>${i===0?'<span style="color:#2563eb;">✓</span>':''}</div>`).join('')}</div>`},
+    apps:{title:'📲 Connected Apps',content:`
+      <div style="background:#f9fafb;border-radius:12px;padding:12px;margin-bottom:10px;border:1px solid #f3f4f6;display:flex;align-items:center;gap:10px;"><span style="font-size:20px;">📲</span><div style="flex:1;"><div style="font-size:13px;font-weight:600;color:#111827;">WhatsApp</div><div style="font-size:11px;color:#6b7280;">Share events & tickets</div></div><button onclick="showToast('WhatsApp disconnected')" style="font-size:11px;border:1px solid #fca5a5;background:#fff;color:#dc2626;border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit;">Disconnect</button></div>
+      <div style="background:#f9fafb;border-radius:12px;padding:12px;border:1px solid #f3f4f6;display:flex;align-items:center;gap:10px;"><span style="font-size:20px;">🔵</span><div style="flex:1;"><div style="font-size:13px;font-weight:600;color:#111827;">Google</div><div style="font-size:11px;color:#6b7280;">david@gmail.com</div></div><button onclick="showToast('Google disconnected')" style="font-size:11px;border:1px solid #fca5a5;background:#fff;color:#dc2626;border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit;">Disconnect</button></div>`},
+  };
+  const cfg=configs[type];
+  if(!cfg)return;
+  const modal=document.createElement('div');
+  modal.id='settings-modal';
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;justify-content:center;z-index:200;max-width:430px;left:50%;transform:translateX(-50%);';
+  modal.innerHTML=`<div class="settings-modal-inner" style="background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;max-height:80vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div style="font-weight:700;font-size:15px;color:#111827;">${cfg.title}</div>
+      <button onclick="document.getElementById('settings-modal').remove()" style="background:#f3f4f6;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;font-family:inherit;">✕</button>
+    </div>
+    ${cfg.content}
+    <button onclick="document.getElementById('settings-modal').remove();showToast('✅ Settings saved!');" style="width:100%;background:#2563eb;color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;margin-top:16px;font-family:inherit;">Save changes</button>
+  </div>`;
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.remove();});
+  document.body.appendChild(modal);
+}
+
+// ─── SIGN OUT ────────────────────────────────────────────────────────
+function signOut(){
+  if(!confirm('Sign out of EventiQ?'))return;
+  showToast('👋 Signed out successfully');
+  setTimeout(()=>{
+    // Show login screen
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('bottom-nav').style.display='none';
+    document.getElementById('screen-profile').classList.add('active');
+    document.getElementById('profile-content').innerHTML=`
+      <div style="text-align:center;padding:40px 20px;">
+        <div style="font-size:48px;margin-bottom:16px;">👤</div>
+        <div style="font-weight:700;font-size:18px;color:#111827;margin-bottom:6px;">Welcome to EventiQ</div>
+        <div style="font-size:13px;color:#6b7280;margin-bottom:24px;">Sign in to book tickets, create events, and connect with attendees.</div>
+        <button onclick="signIn('google')" style="width:100%;background:#fff;color:#374151;border:1px solid #e5e7eb;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;margin-bottom:10px;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;"><span>🔵</span>Continue with Google</button>
+        <button onclick="signIn('email')" style="width:100%;background:#2563eb;color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">Sign in with Email</button>
+        <div style="font-size:12px;color:#9ca3af;margin-top:16px;">Don't have an account? <span onclick="signIn('register')" style="color:#2563eb;cursor:pointer;font-weight:600;">Register free</span></div>
+      </div>`;
+    document.getElementById('profile-stats').innerHTML='';
+    document.querySelector('.ptab.on')?.classList.remove('on');
+    document.getElementById('bottom-nav').style.display='flex';
+  },800);
+}
+
+function signIn(method){
+  showToast('🔐 Signing in...');
+  setTimeout(()=>{
+    state.user={name:"David Kamau",initials:"DK",eventsAttended:12,connections:89};
+    renderProfile();
+    showToast('✅ Signed in as David Kamau!');
+  },1200);
+}
+
+// ─── CARD VALIDATION ─────────────────────────────────────────────────
+// Extend state with card fields
+state.cardNum=''; state.cardExp=''; state.cardCvv='';
+
+// Override processPayment to validate card properly
+const _origProcessPayment=processPayment;
+function processPayment(){
+  if(state.modalPayMethod==="card"){
+    const num=document.getElementById('card-num')?.value||state.cardNum;
+    const exp=document.getElementById('card-exp')?.value||state.cardExp;
+    const cvv=document.getElementById('card-cvv')?.value||state.cardCvv;
+    if(!num||num.replace(/\s/g,'').length<12){showToast('❌ Enter a valid card number');return;}
+    if(!exp||!/^\d{2}\/\d{2}$/.test(exp)){showToast('❌ Enter expiry as MM/YY');return;}
+    if(!cvv||cvv.length<3){showToast('❌ Enter a valid CVV');return;}
+  }
+  if(state.modalPayMethod==="mpesa"){
+    const phone=document.getElementById('phone-input')?.value||state.modalPhone;
+    if(phone.length<9){showToast('❌ Enter a valid Safaricom number');return;}
+  }
+  const btn=document.getElementById('pay-btn');
+  btn.innerHTML='<span class="spinner"></span> Processing...';btn.disabled=true;
+  setTimeout(()=>{
+    closeModal();
+    const tid=randId();
+    const ev=state.detail;
+    state.tickets.unshift({id:tid,eventTitle:ev.title,type:state.modalTier,date:fmtDate(ev.date,ev.time).split("·")[0].trim(),status:"upcoming"});
+    const idx=events.findIndex(e=>e.id===ev.id);if(idx>-1)events[idx].sold++;
+    state.user.eventsAttended++;
+    showBookingSuccess(ev,state.modalTier,tid);
+  },2000);
+}
+
+// ─── EDIT PROFILE ────────────────────────────────────────────────────
+function editProfile(){
+  const existing=document.getElementById('edit-profile-modal');
+  if(existing)existing.remove();
+  const modal=document.createElement('div');
+  modal.id='edit-profile-modal';
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:flex-end;justify-content:center;z-index:200;max-width:430px;left:50%;transform:translateX(-50%);';
+  modal.innerHTML=`<div style="background:#fff;border-radius:20px 20px 0 0;padding:20px 16px 36px;width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div style="font-weight:700;font-size:15px;color:#111827;">Edit profile</div>
+      <button onclick="document.getElementById('edit-profile-modal').remove()" style="background:#f3f4f6;border:none;border-radius:8px;width:32px;height:32px;cursor:pointer;font-size:16px;font-family:inherit;">✕</button>
+    </div>
+    <div style="text-align:center;margin-bottom:16px;">
+      <div style="width:64px;height:64px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;color:#1d4ed8;margin:0 auto 8px;">DK</div>
+      <button onclick="showToast('📸 Photo upload coming soon!')" style="font-size:12px;color:#2563eb;border:none;background:none;cursor:pointer;font-family:inherit;font-weight:600;">Change photo</button>
+    </div>
+    <div style="margin-bottom:12px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Full name</label><input id="ep-name" class="input" value="David Kamau"/></div>
+    <div style="margin-bottom:12px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Bio</label><textarea id="ep-bio" class="input" style="min-height:65px;resize:none;">Tech enthusiast & event organizer 🇰🇪</textarea></div>
+    <div style="margin-bottom:16px;"><label style="font-size:11px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Location</label><input id="ep-loc" class="input" value="Nairobi"/></div>
+    <button onclick="saveProfile()" style="width:100%;background:#2563eb;color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;">Save changes</button>
+  </div>`;
+  modal.addEventListener('click',function(e){if(e.target===modal)modal.remove();});
+  document.body.appendChild(modal);
+}
+
+function saveProfile(){
+  const name=document.getElementById('ep-name')?.value||state.user.name;
+  state.user.name=name;
+  state.user.initials=name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  document.getElementById('edit-profile-modal')?.remove();
+  // Update displayed name
+  document.querySelector('#screen-profile .avatar')?.textContent && (document.querySelector('#screen-profile .avatar').textContent=state.user.initials);
+  renderProfile();
+  showToast('✅ Profile updated!');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+renderHome();
+renderExplore();
+</script>
+</body>
+</html>
+
